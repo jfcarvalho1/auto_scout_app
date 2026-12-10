@@ -1,0 +1,264 @@
+<!DOCTYPE html>
+<html lang="pt-PT">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>AUTO_SCOUT</title>
+<meta name="claude:search" content="Página de telemóvel para procurar carros usados e clássicos em sites portugueses e europeus com um toque, por marca, preço, ano e ordem de preço. Inclui uma calculadora do valor final de um carro importado posto em Portugal (transporte, ISV, legalização) comparado com o preço nacional, e o IUC anual. Lista de stands de clássicos.">
+<style>
+/* VOICE: ferramenta de bolso, directa, para quem compra carros e clássicos.
+   IDEA: um caderno de matrícula / ficha de oficina com separadores.
+   PICTURE: a lista de sites é o próprio conteúdo; na calculadora o resultado em grande.
+   COLOUR and TYPE: verde-garagem com papel claro; à noite verde-escuro. Archivo + Inter.
+   LAYOUT: uma coluna, separadores fixos em cima, chips, linhas tocáveis. */
+:root{color-scheme:light dark;--bg:light-dark(#f3f1ea,#0f1512);--card:light-dark(#ffffff,#18211c);--ink:light-dark(#16201a,#e9efe9);--mut:light-dark(#5d6a61,#9fb0a4);--line:light-dark(#d9d6cb,#2a372f);--acc:light-dark(#1f6b45,#6fd3a0);--on:light-dark(#ffffff,#0f1512);--good:light-dark(#157a3e,#6fd3a0);--bad:light-dark(#b42318,#ff8a80);--hi:light-dark(#e7f3ec,#1d3227)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Inter,-apple-system,system-ui,sans-serif;overflow-x:clip}
+main{max-width:720px;margin:0 auto;padding:0 16px 48px}
+h1,h2,.big{font-family:Archivo,Inter,system-ui,sans-serif}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link href="https://fonts.googleapis.com/css2?family=Archivo:wght@600;800&family=Inter:wght@400;600&display=swap" rel="stylesheet">
+</head>
+<body>
+<style>
+.top{position:sticky;top:0;z-index:5;background:var(--bg);padding:14px 0 8px;border-bottom:1px solid var(--line)}
+.top h1{font-size:26px;line-height:1.05;margin:0 0 2px;letter-spacing:.5px}.top p{margin:0 0 10px;color:var(--mut);font-size:14px}
+.tabs{display:flex;gap:6px}.tabs a{flex:1;text-align:center;padding:10px 6px;border-radius:10px;border:1px solid var(--line);background:var(--card);color:var(--ink);text-decoration:none;font-weight:600;font-size:14px;min-height:44px}
+.tabs a.on{background:var(--acc);color:var(--on);border-color:var(--acc)}
+</style>
+<header class="top"><main style="padding-bottom:0">
+<h1>AUTO_SCOUT</h1><p>Clássicos e carros actuais, em Portugal e na Europa. Toca num site e vês os anúncios reais.</p>
+<nav class="tabs"><a href="#procurar" id="t-procurar">Procurar</a><a href="#importar" id="t-importar">Vale a pena importar?</a><a href="#stands" id="t-stands">Stands</a></nav>
+</main></header>
+
+<style>
+section{display:none;padding-top:14px}section.on{display:block}
+.lab{font-size:13px;color:var(--mut);margin:14px 0 6px;font-weight:600}
+.chips{display:flex;flex-wrap:wrap;gap:8px}.chip{border:1px solid var(--line);background:var(--card);color:var(--ink);border-radius:999px;padding:9px 14px;font:inherit;font-size:14px;min-height:40px;cursor:pointer}
+.chip[aria-pressed=true]{background:var(--acc);color:var(--on);border-color:var(--acc)}
+.grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+input,select{width:100%;border:1px solid var(--line);background:var(--card);color:var(--ink);border-radius:10px;padding:11px;font:inherit;font-size:16px;min-height:44px}
+label.f{display:block;font-size:13px;color:var(--mut)}label.f span{display:block;margin-bottom:4px}
+:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
+h2{font-size:15px;color:var(--mut);margin:22px 0 8px;font-weight:600;font-family:Inter,system-ui,sans-serif}
+.row{display:flex;align-items:center;justify-content:space-between;gap:10px;min-height:56px;padding:10px 14px;margin-bottom:8px;background:var(--card);border:1px solid var(--line);border-radius:12px;color:var(--ink);text-decoration:none}
+.row b{font-weight:600}.row small{display:block;color:var(--mut);font-size:12.5px;overflow-wrap:anywhere}.row .st{font-size:12px;color:var(--mut);white-space:nowrap}
+.row.seen{border-color:var(--acc)}.row.seen .st{color:var(--acc)}
+.note{font-size:13px;color:var(--mut);margin-top:18px}.note button{background:none;border:0;color:var(--acc);font:inherit;text-decoration:underline;padding:0;cursor:pointer}
+</style>
+<main>
+<section id="procurar">
+<div class="lab">Tipo</div><div class="chips" id="kind"></div>
+<div class="lab">Mercado</div><div class="chips" id="market"></div>
+<div class="lab" id="countryLab">País (estrangeiro)</div><div class="chips" id="country"></div>
+<div class="lab">Marca e modelo</div>
+<div class="grid"><select id="make" aria-label="Marca"></select><input id="model" placeholder="Modelo (ex.: M5, 280 SL)" autocomplete="off" enterkeyhint="done"></div>
+<div class="lab">Preço e ano</div>
+<div class="grid"><input id="pmin" inputmode="numeric" placeholder="Preço mín. €"><input id="pmax" inputmode="numeric" placeholder="Preço máx. €"><input id="yfrom" inputmode="numeric" placeholder="Ano desde"><input id="yto" inputmode="numeric" placeholder="Ano até"></div>
+<div class="lab">Ordenar</div><div class="chips" id="sort"></div>
+<div class="lab">Estado</div><div class="chips" id="cond"></div>
+<div id="list"></div>
+<p class="note">Cada site abre já filtrado. Alguns filtros só existem em certos sites (ex.: no mobile.de a marca escolhe-se lá). Se algum botão abrir sem resultados, diz qual e corrige-se. <button type="button" id="reset">Limpar marcas de visto</button></p>
+</section>
+</main>
+
+<style>
+.res{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:16px;margin:14px 0}
+.big{font-size:clamp(30px,9vw,44px);font-weight:800;line-height:1.05;white-space:nowrap}.big.good{color:var(--good)}.big.bad{color:var(--bad)}
+.kv{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:6px 12px;font-size:15px;margin-top:10px}.kv span:nth-child(even){text-align:right;white-space:nowrap;font-variant-numeric:tabular-nums}.kv .tot{font-weight:700;border-top:1px solid var(--line);padding-top:6px}
+.warn{font-size:13px;color:var(--mut);margin:6px 0 0}.btn{display:inline-block;border:1px solid var(--acc);color:var(--acc);background:none;border-radius:10px;padding:9px 14px;font:inherit;font-size:14px;cursor:pointer;min-height:40px}
+.check{display:flex;gap:8px;align-items:center;font-size:14px;margin-top:10px}.check input{width:22px;min-height:22px}
+</style>
+<main>
+<section id="importar">
+<p style="margin:0 0 6px">Compara o preço em Portugal com o <b>valor final posto em Portugal</b> de um carro comprado noutro país da UE, já com matrícula e documentos.</p>
+<button type="button" class="btn" id="example">Exemplo: BMW M5</button>
+<div class="res" aria-live="polite"><div style="color:var(--mut);font-size:14px">Posto em Portugal</div><div class="big" id="rTotal">—</div><div class="big" id="rDiff" style="font-size:22px;margin-top:6px"></div><div class="kv" id="rKv"></div><p class="warn" id="rWarn"></p></div>
+<div class="grid">
+<label class="f"><span>Preço em Portugal €</span><input id="cPt" inputmode="numeric" placeholder="ex.: 50000"></label>
+<label class="f"><span>Preço lá fora €</span><input id="cAbroad" inputmode="numeric" placeholder="ex.: 30000"></label>
+<label class="f"><span>País de compra</span><select id="cCountry"></select></label>
+<label class="f"><span>Transporte até cá €</span><input id="cTransport" inputmode="numeric"></label>
+<label class="f"><span>Combustível</span><select id="cFuel"><option>Gasolina</option><option>Gasóleo</option><option>Híbrido</option><option>Híbrido plug-in</option><option>Eléctrico</option><option>GPL</option></select></label>
+<label class="f"><span>Tipo</span><select id="cType"><option value="A">Ligeiro de passageiros</option><option value="B">Comercial / autocaravana</option><option value="C">Motociclo</option></select></label>
+<label class="f"><span>Cilindrada cm³</span><input id="cCc" inputmode="numeric" placeholder="ex.: 2998"></label>
+<label class="f"><span>CO2 g/km</span><input id="cCo2" inputmode="numeric" placeholder="vem no documento"></label>
+<label class="f"><span>Norma do CO2</span><select id="cStd"><option>WLTP</option><option>NEDC</option></select></label>
+<label class="f"><span>1.ª matrícula (AAAA-MM)</span><input id="cFirst" placeholder="ex.: 2019-06"></label>
+<label class="f"><span>Outros custos €</span><input id="cOther" inputmode="numeric" placeholder="COC, viagem…"></label>
+</div>
+<label class="check"><input type="checkbox" id="cPhev"> Plug-in com ≥ 50 km eléctricos (paga 25 % do ISV)</label>
+<label class="check"><input type="checkbox" id="cDpf"> Gasóleo com partículas &lt; 0,001 g/km no COC (sem os 500 €)</label>
+<p class="note">ISV e IUC com as tabelas de 2026 (Código do ISV e do IUC). Redução por idade de 10 % a 80 % sobre todo o imposto. Legalização: inspecção tipo B 93,52 €, pedido de matrícula 45 €, registo 55 €, chapas ~30 €. O transporte é uma estimativa: pede orçamento. Confirma sempre no simulador do Portal das Finanças antes de comprar.</p>
+</section>
+</main>
+
+<main>
+<section id="stands"><div id="standsList"></div><p class="note">Os stands mostram o stock deles; não têm filtros por link. Para pesquisas por marca e preço usa o separador Procurar.</p></section>
+</main>
+
+<script>
+{
+const $=id=>document.getElementById(id);
+const esc=s=>String(s==null?"":s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const slug=s=>String(s||"").normalize("NFKD").replace(/[̀-ͯ]/g,"").toLowerCase().replace(/[^a-z0-9]+/g,"-").replace(/^-|-$/g,"");
+const qs=o=>{const p=Object.entries(o).filter(([,v])=>v!==""&&v!=null);return p.length?"?"+p.map(([k,v])=>encodeURIComponent(k)+"="+encodeURIComponent(v)).join("&"):""};
+const euro=n=>n==null||isNaN(n)?"—":Math.round(n).toLocaleString("pt-PT")+" €";
+const num=v=>{const n=parseFloat(String(v).replace(/\s/g,"").replace(",","."));return isNaN(n)?null:n};
+
+const MAKES=["","Alfa Romeo","Aston Martin","Audi","Austin","Bentley","BMW","Citroën","Datsun","Ferrari","Fiat","Ford","Honda","Jaguar","Lancia","Land Rover","Lotus","Maserati","Mazda","Mercedes-Benz","MG","Mini","Mitsubishi","Nissan","Opel","Peugeot","Porsche","Renault","Rolls-Royce","Saab","Seat","Skoda","Toyota","Triumph","Volkswagen","Volvo"];
+const KINDS=[["classic","Clássicos"],["all","Todos os carros"]];
+const MARKETS=[["both","Nacional e estrangeiro"],["pt","Só nacional"],["eu","Só estrangeiro"]];
+const COUNTRIES=[["","Todos"],["DE","Alemanha"],["ES","Espanha"],["FR","França"],["IT","Itália"],["BE","Bélgica"],["NL","Países Baixos"],["PL","Polónia"],["GR","Grécia"]];
+const SORTS=[["asc","Preço: mais baratos"],["desc","Preço: mais caros"],["new","Mais recentes"]];
+const CONDS=[["all","Todos"],["ok","Sem acidentados"],["restore","Acidentados ou a restaurar"]];
+const AS24CY={DE:"D",ES:"E",FR:"F",IT:"I",BE:"B",NL:"NL"};
+
+let st={kind:"classic",market:"both",country:"",sort:"asc",cond:"all",seen:{}};
+try{Object.assign(st,JSON.parse(localStorage.getItem("autoscout_tel")||"{}"))}catch(e){}
+const save=()=>{try{localStorage.setItem("autoscout_tel",JSON.stringify(st))}catch(e){}};
+
+function f(){
+  const yto=num($("yto").value)||(st.kind==="classic"?new Date().getFullYear()-25:null);
+  return {make:$("make").value,model:$("model").value.trim(),pmin:num($("pmin").value),pmax:num($("pmax").value),
+    yfrom:num($("yfrom").value),yto,txt:[$("make").value,$("model").value.trim()].filter(Boolean).join(" ")};
+}
+const rq=(t)=>[t,st.cond==="restore"?"restauro":""].filter(Boolean).join(" ");
+const svOrder=()=>({asc:"filter_float_price:asc",desc:"filter_float_price:desc",new:"created_at_first:desc"})[st.sort];
+
+const PLATS=[
+ {g:"pt",n:"Standvirtual",d:"standvirtual.com",u:x=>"https://www.standvirtual.com/carros"+(x.make?"/"+slug(x.make)+(x.model?"/"+slug(x.model):""):"")+qs({"search[filter_float_price:from]":x.pmin,"search[filter_float_price:to]":x.pmax,"search[filter_float_first_registration_year:from]":x.yfrom,"search[filter_float_first_registration_year:to]":x.yto,"search[filter_enum_damaged]":st.cond==="ok"?"0":st.cond==="restore"?"1":"","search[order]":svOrder()})},
+ {g:"pt",n:"OLX",d:"olx.pt",u:x=>"https://www.olx.pt/carros-motos-e-barcos/carros/"+(rq(x.txt)?"q-"+slug(rq(x.txt))+"/":"")+qs({"search[filter_float_price:from]":x.pmin,"search[filter_float_price:to]":x.pmax,"search[order]":({asc:"filter_float_price:asc",desc:"filter_float_price:desc",new:"created_at:desc"})[st.sort]})},
+ {g:"pt",n:"CustoJusto",d:"custojusto.pt",u:x=>st.kind==="classic"&&!rq(x.model)?"https://www.custojusto.pt/portugal/veiculos/carros-usados/classico"+(x.make?"/"+slug(x.make):""):"https://www.custojusto.pt/portugal/veiculos/carros-usados"+qs({q:rq(x.txt)})},
+ {g:"pt",n:"Facebook Marketplace",d:"facebook.com",u:x=>"https://www.facebook.com/marketplace/category/vehicles"+qs({query:rq(x.txt),minPrice:x.pmin,maxPrice:x.pmax,minYear:x.yfrom,maxYear:x.yto,sortBy:({asc:"price_ascend",desc:"price_descend",new:"creation_time_descend"})[st.sort],exact:"false"})},
+ {g:"eu",n:"AutoScout24",d:"autoscout24.com",c:"",u:x=>"https://www.autoscout24.com/lst"+(x.make?"/"+slug(x.make)+(x.model?"/"+slug(x.model):""):"")+qs({cy:st.country?(AS24CY[st.country]||""):"D,E,F,I,B,NL,A,L",pricefrom:x.pmin,priceto:x.pmax,fregfrom:x.yfrom,fregto:x.yto,damaged_listing:st.cond==="ok"?"exclude":st.cond==="restore"?"only":"",sort:st.sort==="new"?"age":"price",desc:st.sort==="asc"?"0":"1",atype:"C"}),only:["","DE","ES","FR","IT","BE","NL"]},
+ {g:"eu",n:"mobile.de",d:"Alemanha",u:x=>"https://suchen.mobile.de/fahrzeuge/search.html"+qs({isSearchRequest:"true",s:"Car",vc:"Car",p:(x.pmin||x.pmax)?(x.pmin||"")+":"+(x.pmax||""):"",fr:(x.yfrom||x.yto)?(x.yfrom||"")+":"+(x.yto||""):"",dam:st.cond==="ok"?"false":"",sb:st.sort==="new"?"doc":"p",od:st.sort==="asc"?"up":"down"}),only:["","DE"]},
+ {g:"eu",n:"Classic Trader",d:"clássicos · Europa",cl:1,u:x=>"https://www.classic-trader.com/uk/cars/search"+(x.make?"/"+slug(x.make)+(x.model?"/"+slug(x.model):""):"")},
+ {g:"eu",n:"Car & Classic",d:"clássicos · Europa",cl:1,u:x=>"https://www.carandclassic.com/search"+qs({q:rq(x.txt)||"classic car"})},
+ {g:"eu",n:"Leboncoin",d:"França",u:x=>"https://www.leboncoin.fr/recherche"+qs({category:"2",text:rq(x.txt),price:(x.pmin||x.pmax)?(x.pmin||"min")+"-"+(x.pmax||"max"):"",regdate:(x.yfrom||x.yto)?(x.yfrom||"min")+"-"+(x.yto||"max"):"",sort:st.sort==="new"?"time":"price",order:st.sort==="asc"?"asc":"desc"}),only:["","FR"]},
+ {g:"eu",n:"Milanuncios",d:"Espanha",u:x=>"https://www.milanuncios.com/coches-de-segunda-mano/"+qs({s:rq(x.txt),desde:x.pmin,hasta:x.pmax,anod:x.yfrom,anoh:x.yto}),only:["","ES"]},
+ {g:"eu",n:"Subito",d:"Itália",u:x=>"https://www.subito.it/annunci-italia/vendita/auto/"+qs({q:rq(x.txt)}),only:["","IT"]},
+ {g:"eu",n:"Kleinanzeigen",d:"Alemanha",u:x=>"https://www.kleinanzeigen.de/s-autos/"+(rq(x.txt)?slug(rq(x.txt))+"/k0c216":"c216"),only:["","DE"]},
+ {g:"eu",n:"Marktplaats",d:"Países Baixos",u:x=>"https://www.marktplaats.nl/l/auto-s/"+(rq(x.txt)?"q/"+slug(rq(x.txt))+"/":""),only:["","NL"]},
+ {g:"eu",n:"2dehands",d:"Bélgica",u:x=>"https://www.2dehands.be/l/auto-s/"+(rq(x.txt)?"q/"+slug(rq(x.txt))+"/":""),only:["","BE"]},
+ {g:"eu",n:"Otomoto",d:"Polónia",u:x=>"https://www.otomoto.pl/osobowe"+(x.make?"/"+slug(x.make)+(x.model?"/"+slug(x.model):""):"")+qs({"search[filter_float_year:from]":x.yfrom,"search[filter_float_year:to]":x.yto,"search[filter_enum_damaged]":st.cond==="ok"?"0":st.cond==="restore"?"1":"","search[order]":svOrder()}),only:["","PL"]},
+ {g:"eu",n:"Car.gr",d:"Grécia",u:x=>"https://www.car.gr/classifieds/cars/"+qs({q:rq(x.txt),lang:"en"}),only:["","GR"]}
+];
+
+function chips(id,items,key){$(id).innerHTML=items.map(([v,l])=>`<button type="button" class="chip" data-v="${esc(v)}" aria-pressed="${st[key]===v}">${esc(l)}</button>`).join("");
+  $(id).querySelectorAll("button").forEach(b=>b.onclick=()=>{st[key]=b.dataset.v;save();render()})}
+
+function render(){
+  chips("kind",KINDS,"kind");chips("market",MARKETS,"market");chips("country",COUNTRIES,"country");chips("sort",SORTS,"sort");chips("cond",CONDS,"cond");
+  const showC=st.market!=="pt";$("country").style.display=showC?"":"none";$("countryLab").style.display=showC?"":"none";
+  $("yto").placeholder=st.kind==="classic"?"Ano até ("+(new Date().getFullYear()-25)+")":"Ano até";
+  const x=f();let html="",last="";
+  PLATS.filter(p=>(st.market==="both"||(st.market==="pt"?p.g==="pt":p.g==="eu"))&&(p.g==="pt"||!p.only||p.only.includes(st.country)))
+   .forEach(p=>{
+    if(p.g!==last){html+=`<h2>${p.g==="pt"?"Portugal":"Estrangeiro"+(st.country?" · "+COUNTRIES.find(c=>c[0]===st.country)[1]:"")}</h2>`;last=p.g}
+    const key=p.n+"|"+x.txt+"|"+st.kind,seen=st.seen[key];
+    html+=`<a class="row${seen?" seen":""}" href="${esc(p.u(x))}" target="_blank" rel="noopener" data-k="${esc(key)}"><div><b>${esc(p.n)}</b><small>${esc((x.txt||(st.kind==="classic"?"clássicos":"todos"))+" · "+p.d)}</small></div><span class="st">${seen?"visto "+esc(seen):"abrir"}</span></a>`;
+   });
+  $("list").innerHTML=html;
+  $("list").querySelectorAll("a.row").forEach(a=>a.addEventListener("click",()=>{const d=new Date();st.seen[a.dataset.k]=d.getDate()+"/"+(d.getMonth()+1);save();a.classList.add("seen");a.querySelector(".st").textContent="visto "+st.seen[a.dataset.k]}));
+}
+$("make").innerHTML=MAKES.map(m=>`<option value="${esc(m)}">${m?esc(m):"Todas as marcas"}</option>`).join("");
+["make","model","pmin","pmax","yfrom","yto"].forEach(id=>{$(id).addEventListener("input",render);$(id).addEventListener("change",()=>{st["v_"+id]=$(id).value;save()})});
+["make","model","pmin","pmax","yfrom","yto"].forEach(id=>{if(st["v_"+id]!=null)$(id).value=st["v_"+id]});
+$("reset").onclick=()=>{st.seen={};save();render()};
+
+/* ---------- ISV 2026 e IUC 2026 ---------- */
+const CIL_A=[[1000,1.09,849.03],[1250,1.18,850.69],[null,5.61,6194.88]];
+const CIL_B=[[1250,5.30,3331.68],[null,12.58,12138.47]];
+const AMB={"gasolina|WLTP":[[110,.44,43.02],[115,1.10,115.80],[120,1.38,147.79],[130,5.27,619.17],[145,6.38,762.73],[175,41.54,5819.56],[195,51.38,7247.39],[235,193.01,34190.52],[null,233.81,41910.96]],
+ "gasoleo|WLTP":[[110,1.72,11.50],[120,18.96,1906.19],[140,65.04,7360.85],[150,127.40,16080.57],[160,160.81,21176.06],[170,221.69,29227.38],[190,274.08,36987.98],[null,282.35,38271.32]],
+ "gasolina|NEDC":[[99,4.62,427],[115,8.09,750.99],[145,52.56,5903.94],[175,61.24,7140.17],[195,155.97,23627.27],[null,205.65,33390.12]],
+ "gasoleo|NEDC":[[79,5.78,439.04],[95,23.45,1848.58],[120,79.22,7195.63],[140,175.73,18924.92],[160,195.43,21720.92],[null,268.42,33447.90]]};
+const RED=[[1,.10],[2,.20],[3,.28],[4,.35],[5,.43],[6,.52],[7,.60],[8,.65],[9,.70],[10,.75],[null,.80]];
+const comp=(v,t)=>{for(const[l,r,d]of t)if(l==null||v<=l)return v*r-d};
+const TRANSP={ES:450,FR:750,BE:900,NL:950,DE:950,LU:950,IT:1000,AT:1100,CZ:1200,SI:1150,DK:1200,IE:1300,SK:1250,HU:1300,PL:1300,HR:1300,SE:1400,RO:1500,MT:1500,GR:1600,BG:1600,FI:1600,EE:1600,LV:1600,LT:1550,CY:2000};
+const EU={DE:"Alemanha",AT:"Áustria",BE:"Bélgica",BG:"Bulgária",CY:"Chipre",HR:"Croácia",DK:"Dinamarca",SK:"Eslováquia",SI:"Eslovénia",ES:"Espanha",EE:"Estónia",FI:"Finlândia",FR:"França",GR:"Grécia",HU:"Hungria",IE:"Irlanda",IT:"Itália",LV:"Letónia",LT:"Lituânia",LU:"Luxemburgo",MT:"Malta",NL:"Países Baixos",PL:"Polónia",CZ:"Rep. Checa",RO:"Roménia",SE:"Suécia"};
+$("cCountry").innerHTML=Object.entries(EU).map(([k,v])=>`<option value="${k}">${esc(v)}</option>`).join("");$("cCountry").value="FR";
+const LEGAL=93.52+45+55+30;
+const pick=(v,t)=>{for(const[l,x]of t)if(l==null||v<=l)return x};
+function iuc(fam,cc,co2,std,y,m,type){
+  if(fam==="ele")return 0;if(!cc||!y)return null;
+  if(type==="C"){if(cc<120||y<1992)return 0;return pick(cc,[[250,[6.19,0]],[350,[8.76,6.19]],[500,[21.18,12.53]],[750,[63.62,37.47]],[null,[138.15,67.76]]])[y>1996?0:1]}
+  const pre=y<2007||(y===2007&&(m||1)<7);
+  if(pre){if(y<1981)return 0;const c=y>1995?0:y>=1990?1:2;
+    if(fam==="dsl")return pick(cc,[[1500,[19.90,12.55,8.80]],[2000,[39.95,22.45,12.55]],[3000,[62.40,34.87,17.49]],[null,[158.31,83.49,36.09]]])[c]+pick(cc,[[1500,[3.14,1.98,1.39]],[2000,[6.31,3.55,1.98]],[3000,[9.86,5.51,2.76]],[null,[25.01,13.19,5.70]]])[c];
+    return pick(cc,[[1000,[19.90,12.55,8.80]],[1300,[39.95,22.45,12.55]],[1750,[62.40,34.87,17.49]],[2600,[158.31,83.49,36.09]],[3500,[287.49,156.54,79.72]],[null,[512.23,263.11,120.90]]])[c]}
+  if(co2==null)return null;
+  const cil=pick(cc,[[1250,31.77],[1750,63.74],[2500,127.35],[null,435.84]]);
+  const lim=std==="NEDC"?[120,180,250]:[140,205,260];const rows=[[65.15,0],[97.63,0],[212.04,31.77],[363.25,63.74]];
+  let i=co2<=lim[0]?0:co2<=lim[1]?1:co2<=lim[2]?2:3;const [tc,ex]=rows[i];
+  const coef=y===2007?1:y===2008?1.05:y===2009?1.10:1.15;
+  return (cil+tc+(y>=2017?ex:0))*coef+(fam==="dsl"?pick(cc,[[1250,5.02],[1750,10.07],[2500,20.12],[null,68.85]]):0);
+}
+function calc(){
+  const pt=num($("cPt").value),ab=num($("cAbroad").value),cc=num($("cCc").value),co2=num($("cCo2").value),std=$("cStd").value,type=$("cType").value,fuel=$("cFuel").value;
+  const fam=fuel==="Eléctrico"?"ele":fuel==="Gasóleo"?"dsl":fuel==="Híbrido plug-in"?"phev":"gas";
+  const fr=($("cFirst").value||"").match(/^(\d{4})(?:-(\d{1,2}))?/);const y=fr?+fr[1]:null,m=fr&&fr[2]?+fr[2]:null;
+  const tr=num($("cTransport").value)??TRANSP[$("cCountry").value]??1000,other=num($("cOther").value)||0;
+  const w=[];let isv=null,red=null;
+  if(fam==="ele"){isv=0;w.push("Eléctricos não pagam ISV nem IUC.")}
+  else if(type==="C"){w.push("ISV de motos ainda não calculado: vê no simulador da AT.")}
+  else if(cc&&y){
+    let base=comp(cc,type==="B"?CIL_B:CIL_A);
+    if(type==="A"){if(co2!=null)base+=comp(co2,AMB[(fam==="dsl"?"gasoleo":"gasolina")+"|"+std]);else w.push("Sem CO2: contei só a parte da cilindrada. Carros antigos sem CO2 no documento têm regras próprias: confirma no simulador da AT.")}
+    if(fam==="phev"&&$("cPhev").checked)base*=.25;
+    const now=new Date(),age=Math.max(0,((now.getFullYear()-y)*12+(now.getMonth()+1-(m||7)))/12);
+    for(const[l,p]of RED)if(l==null||age<=l){red=p;break}
+    isv=base*(1-red);
+    if(age<.5)w.push("Com menos de 6 meses pode ser tratado como novo (IVA em Portugal).");
+    if(fam==="dsl"&&!$("cDpf").checked){isv+=500;w.push("Inclui 500 € de agravamento do gasóleo.")}
+    isv=Math.max(isv,100);
+  } else w.push("Preenche a cilindrada e a data da 1.ª matrícula para calcular o ISV.");
+  const total=ab!=null&&isv!=null?ab+tr+isv+LEGAL+other:null;
+  $("rTotal").textContent=euro(total);
+  const d=$("rDiff");d.className="big";d.style.fontSize="22px";
+  if(total!=null&&pt){const diff=pt-total;d.textContent=diff>=0?"Poupas "+euro(diff)+" face a Portugal":"Fica "+euro(-diff)+" mais caro do que em Portugal";d.classList.add(diff>=0?"good":"bad")}else d.textContent="";
+  const iu=iuc(fam,cc,co2,std,y,m,type);
+  $("rKv").innerHTML=[["Preço lá fora",euro(ab)],["Transporte ("+EU[$("cCountry").value]+")",euro(tr)],["ISV"+(red!=null?" (−"+Math.round(red*100)+" % idade)":""),isv==null?"por calcular":euro(isv)],["Inspecção, matrícula, registo, chapas",euro(LEGAL)],["Outros",euro(other)],["Total posto em Portugal",euro(total)],["IUC por ano em Portugal",iu==null?"por calcular":euro(iu)]]
+   .map(([k,v],i)=>`<span${i===5?' class="tot"':""}>${esc(k)}</span><span${i===5?' class="tot"':""}>${esc(v)}</span>`).join("");
+  $("rWarn").textContent=w.join(" ");
+}
+document.querySelectorAll("#importar input,#importar select").forEach(e=>{e.addEventListener("input",calc);e.addEventListener("change",calc)});
+$("cCountry").addEventListener("change",()=>{$("cTransport").placeholder="sugestão "+TRANSP[$("cCountry").value]+" €";$("cTransport").value="";calc()});
+$("cTransport").placeholder="sugestão "+TRANSP.FR+" €";
+$("example").onclick=()=>{$("cPt").value=50000;$("cAbroad").value=30000;$("cCountry").value="FR";$("cTransport").value="";$("cTransport").placeholder="sugestão 750 €";$("cFuel").value="Gasolina";$("cType").value="A";$("cCc").value=4395;$("cCo2").value=255;$("cStd").value="WLTP";$("cFirst").value="2019-06";$("cOther").value="";calc()};
+
+/* ---------- Stands ---------- */
+const STANDS=[
+ ["Portugal · stands de clássicos",[
+  ["Stand Nunes · Clássicos","Coimbra · stock grande de clássicos (Ford Escort, Citroën, Fiat…)","https://www.standnunes.pt/carros/classicos/"],
+  ["Mecurito Autoclássicos","Vila Meã (Amarante) · venda e restauro de clássicos","https://mecurito.pt"],
+  ["Porto Clássico","Matosinhos · clássicos e desportivos entre os usados","https://www.portoclassico.pt/"],
+  ["AutoUncle · Clássicos","junta os clássicos de dezenas de stands portugueses","https://www.autouncle.pt/pt/carros-usados/clp-carros-classicos"]]],
+ ["Portugal · particulares",[
+  ["Portal dos Clássicos · Classificados","fórum de entusiastas, muitos particulares","https://portalclassicos.com/foruns/classificados/categories/autom%C3%B3veis-cl%C3%A1ssicos.1/"],
+  ["CustoJusto · Clássicos","classificados, secção Clássico","https://www.custojusto.pt/portugal/veiculos/carros-usados/classico"],
+  ["OLX · clássicos","anúncios com a palavra clássico","https://www.olx.pt/carros-motos-e-barcos/carros/q-classicos/"],
+  ["Facebook Marketplace · clássicos","particulares (com sessão iniciada)","https://www.facebook.com/marketplace/category/vehicles?query=cl%C3%A1ssico&maxYear=2001"]]],
+ ["Europa · stands grandes",[
+  ["E&R Classics","Waalwijk, Países Baixos · mais de 400 clássicos em stock, site em português","https://www.erclassics.pt/"],
+  ["Gallery Aaldering","Brummen, Países Baixos · cerca de 350 clássicos em exposição","https://www.classicmotorsforsale.com/home/directory/dealers/87-the-gallery-brummen"],
+  ["Legendary Classics","Etten-Leur, Países Baixos · Porsche, Mercedes, Jaguar, Ford…","https://www.legendaryclassics.com/"],
+  ["Cochera Clásicos","Cercedilla (Madrid) · especialistas em Mercedes-Benz clássicos","https://www.autoscout24.it/concessionari/cochera-clasicos-s-l/chi-siamo"]]],
+ ["Europa · particulares e anúncios",[
+  ["Classic Trader","Alemanha · maior mercado europeu de clássicos (stands e particulares)","https://www.classic-trader.com/uk/cars/search"],
+  ["Car & Classic","Europa · milhares de anúncios de clássicos, muitos particulares","https://www.carandclassic.com/"],
+  ["Classic Motors For Sale","directório de stands de clássicos na Europa","https://www.classicmotorsforsale.com/home/directory/dealers/all/page1"],
+  ["Wallapop · Clásicos","Espanha · particulares","https://es.wallapop.com/coches-segunda-mano/clasicos"],
+  ["Leboncoin · voitures de collection","França · particulares","https://www.leboncoin.fr/recherche?category=2&text=collection"]]]];
+$("standsList").innerHTML=STANDS.map(([g,l])=>`<h2>${g}</h2>`+l.map(([n,d,u])=>`<a class="row" href="${u}" target="_blank" rel="noopener"><div><b>${esc(n)}</b><small>${esc(d)}</small></div><span class="st">abrir</span></a>`).join("")).join("");
+
+function route(){const h=(location.hash||"#procurar").slice(1);const id=["procurar","importar","stands"].includes(h)?h:"procurar";
+  document.querySelectorAll("section").forEach(s=>s.classList.toggle("on",s.id===id));["procurar","importar","stands"].forEach(t=>$("t-"+t).classList.toggle("on",t===id))}
+addEventListener("hashchange",route);route();render();calc();
+}
+</script>
+</body>
+</html>
