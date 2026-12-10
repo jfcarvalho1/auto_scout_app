@@ -1,0 +1,110 @@
+<!doctype html>
+<html lang="pt-PT"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"><meta name="apple-mobile-web-app-title" content="AUTO_SCOUT">
+<meta name="theme-color" content="#0b1020"><link rel="manifest" href="manifest.webmanifest"><link rel="apple-touch-icon" href="icon-180.png">
+<title>AUTO_SCOUT</title>
+<style>
+:root{color-scheme:dark;--bg:#0b1020;--panel:#131e30;--panel2:#17243a;--line:#293952;--muted:#9aabc4;--text:#edf3fb;--accent:#70dfb9;--good:#4ade80;--bad:#f87171;--warn:#fbbf24}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}html,body{margin:0;background:var(--bg);color:var(--text);font:15px/1.4 -apple-system,system-ui,sans-serif}
+header{position:sticky;top:0;z-index:5;background:rgba(11,16,32,.94);backdrop-filter:blur(10px);padding:calc(env(safe-area-inset-top) + 10px) 14px 8px;border-bottom:1px solid var(--line)}
+.brand{font-weight:900;letter-spacing:1.5px;font-size:18px}.brand span{color:var(--accent)}.muted,small{color:var(--muted)}
+.row{display:flex;gap:8px;align-items:center}.between{justify-content:space-between}.scroll{overflow-x:auto;scrollbar-width:none;-webkit-overflow-scrolling:touch}.scroll::-webkit-scrollbar{display:none}
+.seg{display:flex;background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:3px;margin-top:8px}.seg button{flex:1;border:0;background:none;color:var(--muted);padding:7px;border-radius:8px;font-weight:700;font-size:14px}.seg button.on{background:var(--accent);color:#08251d}
+.chip{white-space:nowrap;border:1px solid var(--line);background:var(--panel2);color:var(--text);border-radius:999px;padding:6px 12px;font-size:13px;font-weight:600}.chip.on{background:#1b3340;border-color:var(--accent);color:var(--accent)}
+input,select,textarea{width:100%;padding:10px;background:#0b1424;color:var(--text);border:1px solid var(--line);border-radius:10px;font:inherit;font-size:16px}
+main{padding:10px 12px calc(80px + env(safe-area-inset-bottom))}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:13px;margin-bottom:10px}.card.opp{border-color:#22c55e;box-shadow:0 0 0 1px #22c55e33}
+.src{font-size:11px;color:var(--accent);text-transform:uppercase;font-weight:800}.title{font-weight:700;margin:4px 0;font-size:16px}
+.price{font-size:22px;font-weight:900;color:var(--accent)}.old{text-decoration:line-through;color:var(--muted);font-size:13px;margin-left:6px}
+.badge{display:inline-block;border-radius:999px;padding:2px 8px;font-size:12px;font-weight:700;background:#24344f}.good{background:#14532d;color:#bbf7d0}.bad{background:#4c1d1d;color:#fecaca}.warn{background:#4a3a12;color:#fde68a}
+.meta{color:var(--muted);font-size:12.5px;margin-top:4px}.landed{margin-top:4px;font-size:14px}
+nav{position:fixed;bottom:0;left:0;right:0;display:flex;background:rgba(19,30,48,.97);border-top:1px solid var(--line);padding-bottom:env(safe-area-inset-bottom);z-index:6}
+nav button{flex:1;background:none;border:0;color:var(--muted);padding:9px 0 7px;font-size:11px;font-weight:700}nav button b{display:block;font-size:20px}nav button.on{color:var(--accent)}
+.sheet{position:fixed;inset:0;background:#000a;z-index:10;display:none;align-items:flex-end}.sheet.open{display:flex}.sheet .box{background:#121d30;border-top-left-radius:18px;border-top-right-radius:18px;width:100%;max-height:90vh;overflow:auto;padding:16px 16px calc(20px + env(safe-area-inset-bottom))}
+.kv{display:grid;grid-template-columns:auto 1fr;gap:5px 12px;font-size:14px}.kv span:nth-child(odd){color:var(--muted)}.sum{font-size:20px;font-weight:900;color:var(--accent)}
+.btn{display:block;width:100%;text-align:center;border:1px solid var(--line);border-radius:12px;background:var(--panel2);color:var(--text);padding:12px;font-weight:800;font-size:15px;text-decoration:none;margin-top:8px}.btn.primary{background:var(--accent);color:#08251d;border-color:var(--accent)}
+.empty{padding:30px 10px;text-align:center;color:var(--muted);border:1px dashed var(--line);border-radius:14px}
+.field{margin-bottom:10px}.field label{display:block;color:var(--muted);font-size:12px;margin-bottom:4px}.grid2{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.star{background:none;border:0;color:var(--warn);font-size:20px;padding:0 2px}
+svg.spark{width:100%;height:70px}h2{font-size:19px;margin:6px 0 10px}h3{font-size:15px;margin:14px 0 6px}
+</style></head><body>
+<header><div class="row between"><div class="brand"><span>◈</span> AUTO_SCOUT</div><small id="updated">…</small></div>
+<div id="filtersBar"><div class="seg" id="seg"><button data-m="NACIONAL" class="on">🇵🇹 Nacional</button><button data-m="ESTRANGEIRO">🌍 Estrangeiro</button><button data-m="">Todos</button></div>
+<div style="margin-top:8px"><input id="q" placeholder="Marca ou modelo (ex.: BMW 320)" autocomplete="off"></div>
+<div class="row scroll" id="sorts" style="margin-top:8px"><small style="white-space:nowrap">Ordenar:</small><button class="chip on" data-s="opp">🔥 Melhores</button><button class="chip" data-s="cheap">€ Mais baratos</button><button class="chip" data-s="dear">€ Mais caros</button><button class="chip" data-s="new">Recentes</button><button class="chip" data-s="km">Menos km</button><button class="chip" data-s="year">Mais novos</button></div>
+<div class="row scroll" id="cats" style="margin-top:8px"></div>
+<div class="row scroll" style="margin-top:8px"><button class="chip" id="onlyOpp">🔥 Só oportunidades</button><button class="chip" id="onlyFav">★ Favoritos</button><button class="chip" id="onlyDrop">📉 Desceram</button><button class="chip" id="showGone">Desaparecidos</button></div></div>
+</header>
+<main id="view"></main>
+<nav><button class="on" data-tab="list"><b>🚗</b>Anúncios</button><button data-tab="searches"><b>🔄</b>Pesquisas</button><button data-tab="info"><b>📲</b>Avisos</button></nav>
+<div class="sheet" id="sheet"><div class="box" id="sheetBox"></div></div>
+<script>
+var REPO="jfcarvalho1/auto_scout_app";
+var D={listings:[],searches:[],categories:{},sources:{}},st={sort:"opp",m:"NACIONAL",cat:"",opp:false,fav:false,drop:false,gone:false,tab:"list"};
+var FAV={};try{FAV=JSON.parse(localStorage.getItem("as_fav")||"{}")}catch(e){}
+var COUNTRY={PT:"Portugal",DE:"Alemanha",ES:"Espanha",FR:"França",BE:"Bélgica",NL:"Países Baixos",IT:"Itália"};
+var STATUS={active:"À venda",reserved:"Reservado",sold:"Vendido",unavailable:"Desaparecido",unknown:"Por confirmar"};
+function $(id){return document.getElementById(id)}
+function esc(s){return String(s==null?"":s).replace(/[&<>"']/g,function(c){return {"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]})}
+function euro(n){return n==null?"—":Number(n).toLocaleString("pt-PT",{style:"currency",currency:"EUR",maximumFractionDigits:0})}
+function num(n){return n==null?"—":Number(n).toLocaleString("pt-PT")}
+function saveFav(){try{localStorage.setItem("as_fav",JSON.stringify(FAV))}catch(e){}}
+function prev(x){var h=x.history||[];for(var i=h.length-2;i>=0;i--){if(Math.abs(h[i][0]-x.price_eur)>=1)return h[i][0]}return null}
+function cost(x){return x.market==="ESTRANGEIRO"&&x.landed_cost_eur!=null?x.landed_cost_eur:x.price_eur}
+
+function load(){return fetch("data/anuncios.json?t="+Date.now()).then(function(r){if(!r.ok)throw Error("Ainda sem dados");return r.json()}).then(function(d){D=d;$("updated").textContent="Actualizado "+new Date(d.generated_at).toLocaleString("pt-PT",{day:"2-digit",month:"2-digit",hour:"2-digit",minute:"2-digit"});renderCats();render()}).catch(function(e){$("updated").textContent="sem dados";$("view").innerHTML='<div class="empty">Ainda não há anúncios. A primeira recolha corre às 06:40 ou às 14:00, ou cria uma pesquisa no separador 🔄 Pesquisas.</div>'})}
+function renderCats(){var counts={};D.listings.forEach(function(x){if(x.listing_status==="active")counts[x.category]=(counts[x.category]||0)+1});
+ $("cats").innerHTML='<button class="chip '+(st.cat===""?"on":"")+'" data-c="">Todas</button>'+Object.keys(D.categories).map(function(k){return '<button class="chip '+(st.cat===k?"on":"")+'" data-c="'+k+'">'+esc(D.categories[k])+(counts[k]?" · "+counts[k]:"")+'</button>'}).join("");
+ document.querySelectorAll("[data-c]").forEach(function(b){b.onclick=function(){st.cat=b.dataset.c;renderCats();render()}})}
+function filtered(){var q=$("q").value.trim().toLowerCase().split(/\s+/).filter(Boolean);
+ var rows=D.listings.filter(function(x){if(st.m&&x.market!==st.m)return false;if(st.cat&&x.category!==st.cat)return false;if(!st.gone&&x.listing_status==="unavailable")return false;if(st.gone&&x.listing_status!=="unavailable")return false;
+  if(st.opp&&!x.opportunity)return false;if(st.fav&&!FAV[x.url])return false;if(st.drop&&!(prev(x)>x.price_eur))return false;var t=(x.title+" "+(x.make||"")+" "+(x.model||"")).toLowerCase();return q.every(function(w){return t.indexOf(w)>=0})});
+ var s=st.sort;rows.sort(function(a,b){if(s==="opp")return (a.price_vs_median_pct==null)-(b.price_vs_median_pct==null)||(a.price_vs_median_pct||0)-(b.price_vs_median_pct||0);if(s==="new")return (b.first_seen||"").localeCompare(a.first_seen||"");if(s==="cheap")return cost(a)-cost(b);if(s==="dear")return cost(b)-cost(a);if(s==="year")return (b.year||0)-(a.year||0);if(s==="km")return (a.mileage_km==null)-(b.mileage_km==null)||(a.mileage_km||0)-(b.mileage_km||0);return 0});return rows}
+function badge(x){if(x.price_vs_median_pct==null)return '<span class="badge">Sem comparáveis</span>';var p=x.price_vs_median_pct;return '<span class="badge '+(x.opportunity?"good":(p>5?"bad":""))+'">'+(x.opportunity?"🔥 ":"")+(p>0?"+":"")+p+'% vs mercado</span>'}
+function card(x,i){var p=prev(x);return '<div class="card'+(x.opportunity?" opp":"")+'" data-i="'+i+'"><div class="row between"><span class="src">'+esc(D.sources[x.source]||x.source)+' · '+esc(COUNTRY[x.country_code]||x.country_code)+'</span><button class="star" data-fav="'+i+'">'+(FAV[x.url]?"★":"☆")+'</button></div>'+
+ '<div class="title">'+esc(x.title)+'</div><div><span class="price">'+euro(x.price_eur)+'</span>'+(p&&p>x.price_eur?'<span class="old">'+euro(p)+'</span>':"")+'</div>'+
+ (x.market==="ESTRANGEIRO"?(x.landed_cost_eur!=null?'<div class="landed">Posto em Portugal: <b>'+euro(x.landed_cost_eur)+'</b></div>':'<div class="landed"><span class="badge warn">Custo em PT por calcular</span></div>'):"")+
+ '<div style="margin-top:5px">'+badge(x)+'</div><div class="meta">'+[x.first_registration||x.year,x.mileage_km==null?"":num(x.mileage_km)+" km",x.fuel,x.transmission,x.location].filter(Boolean).map(esc).join(" · ")+'</div>'+
+ '<div class="meta">IUC: <b>'+(x.iuc_eur==null?"por calcular":euro(x.iuc_eur)+"/ano")+'</b>'+(x.listing_status!=="active"?' · '+STATUS[x.listing_status]:"")+'</div></div>'}
+var ROWS=[];
+function render(){$("filtersBar").style.display=st.tab==="list"?"":"none";if(st.tab==="searches")return renderSearches();if(st.tab==="info")return renderInfo();
+ ROWS=filtered();var opp=ROWS.filter(function(x){return x.opportunity}).length;
+ $("view").innerHTML='<div class="row between" style="margin:2px 2px 8px"><small>'+ROWS.length+' anúncios</small><small style="color:var(--good)">'+(opp?"🔥 "+opp+" oportunidades":"")+'</small></div>'+(ROWS.length?ROWS.map(card).join(""):'<div class="empty">Nada com estes filtros.</div>');
+ document.querySelectorAll("[data-i]").forEach(function(c){c.onclick=function(e){if(e.target.dataset.fav!=null)return;detail(ROWS[+c.dataset.i])}});
+ document.querySelectorAll("[data-fav]").forEach(function(b){b.onclick=function(){var x=ROWS[+b.dataset.fav];if(FAV[x.url])delete FAV[x.url];else FAV[x.url]=1;saveFav();b.textContent=FAV[x.url]?"★":"☆"}})}
+function spark(h){if(h.length<2)return "";var w=300,ht=60,ps=h.map(function(x){return x[0]}),mn=Math.min.apply(null,ps),mx=Math.max.apply(null,ps),r=mx-mn||1;return '<svg class="spark" viewBox="0 0 '+w+' '+ht+'" preserveAspectRatio="none"><polyline fill="none" stroke="#70dfb9" stroke-width="3" points="'+h.map(function(x,i){return (i*w/(h.length-1)).toFixed(1)+","+(ht-((x[0]-mn)/r)*(ht-10)-5).toFixed(1)}).join(" ")+'"/></svg>'}
+function detail(x){var c=x.costs;var h='<div class="row between"><span class="src">'+esc(D.sources[x.source]||x.source)+'</span><button class="chip" onclick="closeSheet()">Fechar</button></div><h2>'+esc(x.title)+'</h2><div class="price">'+euro(x.price_eur)+'</div><p>'+badge(x)+(x.market_median_eur?' <small>mediana nacional '+euro(x.market_median_eur)+' ('+x.comparables+' anúncios)</small>':"")+'</p>';
+ if(c){h+='<h3>Custo posto em Portugal</h3><div class="kv"><span>Preço</span><span>'+euro(x.price_eur)+'</span><span>Transporte</span><span>'+euro(c.transport_eur)+'</span><span>ISV</span><span>'+(c.isv_eur==null?"por calcular":euro(c.isv_eur)+(c.isv_reduction_pct!=null?" (−"+c.isv_reduction_pct+"% idade)":""))+'</span><span>Legalização</span><span>'+euro(c.legalization_eur)+'</span><span><b>Total</b></span><span class="sum">'+(x.landed_cost_eur==null?"por calcular":euro(x.landed_cost_eur))+'</span></div>'+(c.warnings||[]).map(function(w){return '<p class="meta">• '+esc(w)+'</p>'}).join("")}
+ h+='<h3>IUC anual em Portugal</h3><p><b>'+(x.iuc_eur==null?"por calcular (falta CO2 ou data)":euro(x.iuc_eur))+'</b></p>';
+ if((x.history||[]).length>1)h+='<h3>Histórico de preço</h3>'+spark(x.history)+'<p class="meta">'+x.history.map(function(p){return euro(p[0])+" ("+p[1].slice(8,10)+"/"+p[1].slice(5,7)+")"}).join(" → ")+'</p>';
+ h+='<h3>Dados</h3><div class="kv">'+[["1.ª matrícula",x.first_registration||x.year],["Km",num(x.mileage_km)],["Combustível",x.fuel],["Caixa",x.transmission],["Cilindrada",x.engine_cc&&x.engine_cc+" cm³"],["Potência",x.power_kw&&Math.round(x.power_kw)+" kW"],["CO2",x.co2_g_km&&x.co2_g_km+" g/km "+(x.emission_standard||"")],["Local",x.location],["País",COUNTRY[x.country_code]],["Estado",STATUS[x.listing_status]],["Visto desde",x.first_seen&&new Date(x.first_seen).toLocaleDateString("pt-PT")]].map(function(k){return '<span>'+k[0]+'</span><span>'+esc(k[1]==null||k[1]===""?"—":k[1])+'</span>'}).join("")+'</div>'+
+ '<a class="btn primary" target="_blank" rel="noopener" href="'+esc(x.url)+'">Abrir anúncio ↗</a><p class="meta">ISV e IUC são estimativas (tabelas 2026). Confirma no Portal das Finanças antes de comprar.</p>';
+ $("sheetBox").innerHTML=h;$("sheet").classList.add("open")}
+function closeSheet(){$("sheet").classList.remove("open")}
+$("sheet").onclick=function(e){if(e.target===$("sheet"))closeSheet()};
+
+function renderSearches(){var list=D.searches.filter(function(s){return s.auto_collect});
+ var h='<h2>Pesquisas automáticas</h2><p class="muted">Correm sozinhas todos os dias às <b>06:40</b> e às <b>14:00</b>, mesmo com o PC desligado.</p>';
+ h+=list.length?list.map(function(s){var r=s.report,m=s.name.match(/^\[#(\d+)\]\s*(.*)$/);var nm=m?m[2]:s.name;
+  var srcs=r&&r.sources?Object.keys(r.sources).map(function(k){var i=r.sources[k];return i.status==="ok"?"":'<div class="meta"><span class="badge warn">'+esc(D.sources[k]||k)+': '+esc(i.message||i.status)+'</span></div>'}).join(""):"";
+  return '<div class="card"><div class="title">'+esc(nm)+'</div><div class="meta">'+esc(Object.keys(s.params).map(function(k){return s.params[k]}).join(" · "))+'</div><div class="meta">'+(s.last_run_at?"Última: "+new Date(s.last_run_at).toLocaleString("pt-PT",{day:"2-digit",month:"2-digit",hour:"2-digit",minute:"2-digit"})+(r?" · "+r.new+" novos · "+r.price_changes+" preços":""):"Ainda não correu")+'</div>'+srcs+(m?'<a class="btn" target="_blank" rel="noopener" href="https://github.com/'+REPO+'/issues/'+m[1]+'">Alterar ou apagar</a>':"")+'</div>'}).join(""):'<div class="empty">Ainda não tens pesquisas na nuvem.</div>';
+ h+='<h2 style="margin-top:18px">＋ Nova pesquisa</h2><div class="field"><label>Nome</label><input id="nName" placeholder="ex.: BMW 320d até 20 mil"></div><div class="grid2"><div class="field"><label>Mercado</label><select id="nMarket"><option value="NACIONAL">Nacional</option><option value="ESTRANGEIRO">Estrangeiro</option><option value="">Os dois</option></select></div><div class="field"><label>Categoria</label><select id="nCat">'+Object.keys(D.categories).map(function(k){return '<option value="'+k+'">'+esc(D.categories[k])+'</option>'}).join("")+'</select></div>'+
+ '<div class="field"><label>Marca *</label><input id="nMake" placeholder="BMW"></div><div class="field"><label>Modelo</label><input id="nModel" placeholder="320"></div><div class="field"><label>Preço máx. €</label><input id="nMax" inputmode="numeric"></div><div class="field"><label>Ano desde</label><input id="nYear" inputmode="numeric"></div><div class="field"><label>Km máx.</label><input id="nKm" inputmode="numeric"></div><div class="field"><label>País (estrangeiro)</label><select id="nCountry"><option value="">Todos</option><option value="DE">Alemanha</option><option value="ES">Espanha</option><option value="FR">França</option><option value="BE">Bélgica</option><option value="NL">Países Baixos</option><option value="IT">Itália</option></select></div></div>'+
+ '<button class="btn primary" id="nGo">Criar pesquisa</button><p class="meta">Abre o GitHub com tudo preenchido: carrega em <b>Create</b> (ou <b>Submit new issue</b>). Entra na próxima recolha.</p>';
+ $("view").innerHTML=h;$("nGo").onclick=function(){var make=$("nMake").value.trim();if(!make){alert("Indica pelo menos a marca.");return}
+  var name=$("nName").value.trim()||[make,$("nModel").value.trim(),$("nMax").value?"até "+$("nMax").value+" €":""].filter(Boolean).join(" ");
+  var body=["tipo: pesquisa-auto_scout","mercado: "+($("nMarket").value||"-"),"categoria: "+$("nCat").value,"marca: "+make,"modelo: "+($("nModel").value.trim()||"-"),"preco_max: "+($("nMax").value||"-"),"ano_desde: "+($("nYear").value||"-"),"km_max: "+($("nKm").value||"-"),"pais: "+($("nCountry").value||"-"),"","(Para apagar esta pesquisa, fecha este issue.)"].join("\n");
+  window.open("https://github.com/"+REPO+"/issues/new?title="+encodeURIComponent(name)+"&body="+encodeURIComponent(body),"_blank")}}
+function renderInfo(){$("view").innerHTML='<h2>Avisos no telemóvel</h2><p>Depois de cada recolha recebes um aviso quando há <b>🔥 oportunidades</b>, <b>📉 descidas de preço</b> ou <b>🆕 anúncios novos</b>.</p><ol><li>Instala a app <b>ntfy</b> (App Store, grátis).</li><li>Carrega em <b>+</b> e escreve o tópico que o Claude te deu (começa por <code>auto-scout-</code>).</li></ol>'+
+ '<h2 style="margin-top:18px">Pôr no ecrã principal</h2><p>No Safari: botão <b>Partilhar</b> → <b>Adicionar ao ecrã principal</b>.</p><h2 style="margin-top:18px">Como funciona</h2><p class="muted">Standvirtual, OLX e AutoScout24 são lidos sozinhos às 06:40 e 14:00. Cada preço é comparado com a mediana dos anúncios nacionais do mesmo modelo (±2 anos). Nos estrangeiros o custo posto em Portugal inclui transporte, ISV 2026 e legalização. Facebook Marketplace, mobile.de e CustoJusto não deixam recolha automática.</p><button class="btn" onclick="location.reload()">Actualizar agora</button>'}
+
+document.querySelectorAll("#seg button").forEach(function(b){b.onclick=function(){st.m=b.dataset.m;document.querySelectorAll("#seg button").forEach(function(x){x.classList.toggle("on",x===b)});render()}});
+[["onlyOpp","opp"],["onlyFav","fav"],["onlyDrop","drop"],["showGone","gone"]].forEach(function(p){$(p[0]).onclick=function(){st[p[1]]=!st[p[1]];$(p[0]).classList.toggle("on",st[p[1]]);render()}});
+$("q").oninput=render;
+document.querySelectorAll("[data-s]").forEach(function(b){b.onclick=function(){st.sort=b.dataset.s;document.querySelectorAll("[data-s]").forEach(function(x){x.classList.toggle("on",x===b)});render()}});
+document.querySelectorAll("nav button").forEach(function(b){b.onclick=function(){st.tab=b.dataset.tab;document.querySelectorAll("nav button").forEach(function(x){x.classList.toggle("on",x===b)});render();window.scrollTo(0,0)}});
+if("serviceWorker" in navigator){try{navigator.serviceWorker.register("sw.js")}catch(e){}}
+load();
+</script></body></html>
