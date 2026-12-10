@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>AUTO_SCOUT</title>
-<meta name="claude:search" content="Página de telemóvel para procurar carros usados e clássicos em sites portugueses e europeus com um toque, por marca, preço, ano e ordem de preço. Inclui uma calculadora do valor final de um carro importado posto em Portugal (transporte, ISV, legalização) comparado com o preço nacional, e o IUC anual. Lista de stands de clássicos.">
+<meta name="claude:search" content="Página de telemóvel para procurar carros usados e clássicos em sites portugueses e europeus com um toque, por marca, modelo, combustível, preço, ano e ordem de preço. Inclui uma calculadora do valor final de um carro importado posto em Portugal (transporte, ISV, legalização) comparado com o preço nacional, e o IUC anual. Lista de stands de clássicos.">
 <style>
 /* VOICE: ferramenta de bolso, directa, para quem compra carros e clássicos.
    IDEA: um caderno de matrícula / ficha de oficina com separadores.
@@ -46,6 +46,7 @@ h2{font-size:15px;color:var(--mut);margin:22px 0 8px;font-weight:600;font-family
 .row{display:flex;align-items:center;justify-content:space-between;gap:10px;min-height:56px;padding:10px 14px;margin-bottom:8px;background:var(--card);border:1px solid var(--line);border-radius:12px;color:var(--ink);text-decoration:none}
 .row b{font-weight:600}.row small{display:block;color:var(--mut);font-size:12.5px;overflow-wrap:anywhere}.row .st{font-size:12px;color:var(--mut);white-space:nowrap}
 .row.seen{border-color:var(--acc)}.row.seen .st{color:var(--acc)}
+.gobtn{display:block;width:100%;margin:18px 0 4px;padding:15px;border:0;border-radius:12px;background:var(--acc);color:var(--on);font:inherit;font-size:18px;font-weight:700;min-height:52px;cursor:pointer}
 .note{font-size:13px;color:var(--mut);margin-top:18px}.note button{background:none;border:0;color:var(--acc);font:inherit;text-decoration:underline;padding:0;cursor:pointer}
 </style>
 <main>
@@ -54,13 +55,18 @@ h2{font-size:15px;color:var(--mut);margin:22px 0 8px;font-weight:600;font-family
 <div class="lab">Mercado</div><div class="chips" id="market"></div>
 <div class="lab" id="countryLab">País (estrangeiro)</div><div class="chips" id="country"></div>
 <div class="lab">Marca e modelo</div>
-<div class="grid"><select id="make" aria-label="Marca"></select><input id="model" placeholder="Modelo (ex.: M5, 280 SL)" autocomplete="off" enterkeyhint="done"></div>
-<div class="lab">Preço e ano</div>
-<div class="grid"><input id="pmin" inputmode="numeric" placeholder="Preço mín. €"><input id="pmax" inputmode="numeric" placeholder="Preço máx. €"><input id="yfrom" inputmode="numeric" placeholder="Ano desde"><input id="yto" inputmode="numeric" placeholder="Ano até"></div>
+<div class="grid"><select id="make" aria-label="Marca"></select><select id="modelSel" aria-label="Modelo"></select></div>
+<input id="model" placeholder="Escreve o modelo (ex.: 280 SL)" autocomplete="off" enterkeyhint="search" style="margin-top:8px;display:none">
+<div class="lab">Combustível</div><div class="chips" id="fuel"></div>
+<div class="lab">Ano</div>
+<div class="grid"><select id="yfrom" aria-label="Ano desde"></select><select id="yto" aria-label="Ano até"></select></div>
+<div class="lab">Preço €</div>
+<div class="grid"><input id="pmin" inputmode="numeric" placeholder="Mínimo"><input id="pmax" inputmode="numeric" placeholder="Máximo"></div>
 <div class="lab">Ordenar</div><div class="chips" id="sort"></div>
 <div class="lab">Estado</div><div class="chips" id="cond"></div>
+<button type="button" id="go" class="gobtn">🔍 Procurar</button>
 <div id="list"></div>
-<p class="note">Cada site abre já filtrado. Alguns filtros só existem em certos sites (ex.: no mobile.de a marca escolhe-se lá). Se algum botão abrir sem resultados, diz qual e corrige-se. <button type="button" id="reset">Limpar marcas de visto</button></p>
+<p class="note">Escolhe e carrega em Procurar: cada site abre já filtrado. Alguns filtros só existem em certos sites (ex.: no mobile.de a marca escolhe-se lá; o combustível só passa para Standvirtual, OLX, AutoScout24, mobile.de, Leboncoin e Otomoto). Se algum botão abrir sem resultados, diz qual e corrige-se. <button type="button" id="reset">Limpar marcas de visto</button></p>
 </section>
 </main>
 
@@ -109,6 +115,10 @@ const euro=n=>n==null||isNaN(n)?"—":Math.round(n).toLocaleString("pt-PT")+" �
 const num=v=>{const n=parseFloat(String(v).replace(/\s/g,"").replace(",","."));return isNaN(n)?null:n};
 
 const MAKES=["","Alfa Romeo","Aston Martin","Audi","Austin","Bentley","BMW","Citroën","Datsun","Ferrari","Fiat","Ford","Honda","Jaguar","Lancia","Land Rover","Lotus","Maserati","Mazda","Mercedes-Benz","MG","Mini","Mitsubishi","Nissan","Opel","Peugeot","Porsche","Renault","Rolls-Royce","Saab","Seat","Skoda","Toyota","Triumph","Volkswagen","Volvo"];
+const MODELS={"Alfa Romeo":["Giulia","Giulietta","GT Junior","Spider","Alfetta","GTV","75","164","156","147","Brera","MiTo"],"Aston Martin":["DB4","DB5","DB6","DBS","V8","DB7","DB9","Vantage"],"Audi":["80","100","Quattro","Coupé","A3","A4","A5","A6","A8","TT","Q3","Q5","Q7","RS4","RS6"],"Austin":["Mini","Healey 3000","Healey Sprite","Princess"],"Bentley":["S1","S2","T1","Mulsanne","Continental","Arnage"],"BMW":["2002","E9 CS","Série 1","Série 3","Série 5","Série 6","Série 7","M3","M5","M6","Z1","Z3","Z4","X1","X3","X5","Isetta"],"Citroën":["2CV","DS","SM","CX","GS","Méhari","Visa","AX","BX","C3","C4","C5"],"Datsun":["240Z","260Z","280Z","1200"],"Ferrari":["308","328","348","355","360","Testarossa","Mondial","430"],"Fiat":["500","600","124 Spider","126","127","128","131","Uno","Punto","Panda","Tipo"],"Ford":["Mustang","Escort","Capri","Cortina","Sierra","Taunus","Fiesta","Focus","Puma","Thunderbird"],"Honda":["Civic","CRX","NSX","S2000","Prelude","Accord","Jazz"],"Jaguar":["E-Type","XK","XJ","XJS","Mark 2","S-Type","XF","F-Type"],"Lancia":["Fulvia","Delta","Integrale","Beta","Stratos","Thema","Ypsilon"],"Land Rover":["Series","Defender","Discovery","Range Rover"],"Lotus":["Elan","Esprit","Europa","Elise","Exige","Seven"],"Maserati":["Ghibli","Merak","Biturbo","3200 GT","Quattroporte","GranTurismo"],"Mazda":["MX-5","RX-7","RX-8","323","626"],"Mercedes-Benz":["Pagoda","SL","SLK","190","W123","W124","Classe A","Classe C","Classe E","Classe S","Classe G","CLK","300 SL","280 SE"],"MG":["MGA","MGB","Midget","TD","TF","F"],"Mini":["Cooper","Clubman","Moke","1000","1300"],"Mitsubishi":["Lancer Evo","Pajero","Galant","3000GT","Colt"],"Nissan":["Skyline","300ZX","350Z","Patrol","Micra","Qashqai"],"Opel":["Kadett","Manta","GT","Ascona","Rekord","Corsa","Astra","Calibra"],"Peugeot":["204","205","205 GTi","304","404","504","Coupé","106","206","208","308"],"Porsche":["356","911","912","914","924","928","944","968","Boxster","Cayman","Cayenne"],"Renault":["4L","5","5 Turbo","8","Alpine","Clio","Clio Williams","Mégane","Twingo"],"Rolls-Royce":["Silver Shadow","Silver Spirit","Silver Cloud","Corniche"],"Saab":["900","9000","96","99"],"Seat":["600","124","127","Ibiza","Leon","Marbella"],"Skoda":["Octavia","Fabia","Superb","Felicia"],"Toyota":["Celica","Supra","MR2","Corolla","Land Cruiser","Hilux","Yaris"],"Triumph":["Spitfire","TR4","TR6","Stag","GT6","Herald"],"Volkswagen":["Carocha","Pão de Forma","Golf","Golf GTI","Karmann Ghia","Scirocco","Corrado","Polo","Passat"],"Volvo":["Amazon","P1800","240","740","850","940"]};
+const FUELS=[["","Todos"],["gas","Gasolina"],["dsl","Gasóleo"],["hyb","Híbrido"],["ele","Eléctrico"],["lpg","GPL"]];
+const FUELMAP={sv:{gas:"gaz",dsl:"diesel",hyb:"hybrid",ele:"electric",lpg:"lpg"},olx:{gas:"gasolina",dsl:"diesel",hyb:"hibrido",ele:"eletrico",lpg:"gpl"},as:{gas:"B",dsl:"D",hyb:"2",ele:"E",lpg:"L"},mo:{gas:"PETROL",dsl:"DIESEL",hyb:"HYBRID",ele:"ELECTRICITY",lpg:"LPG"},oto:{gas:"petrol",dsl:"diesel",hyb:"hybrid",ele:"electric",lpg:"petrol-lpg"},lbc:{gas:"1",dsl:"2",hyb:"6",ele:"4",lpg:"3"}};
+const fm=k=>st.fuel?FUELMAP[k][st.fuel]:"";
 const KINDS=[["classic","Clássicos"],["all","Todos os carros"]];
 const MARKETS=[["both","Nacional e estrangeiro"],["pt","Só nacional"],["eu","Só estrangeiro"]];
 const COUNTRIES=[["","Todos"],["DE","Alemanha"],["ES","Espanha"],["FR","França"],["IT","Itália"],["BE","Bélgica"],["NL","Países Baixos"],["PL","Polónia"],["GR","Grécia"]];
@@ -116,34 +126,35 @@ const SORTS=[["asc","Preço: mais baratos"],["desc","Preço: mais caros"],["new"
 const CONDS=[["all","Todos"],["ok","Sem acidentados"],["restore","Acidentados ou a restaurar"]];
 const AS24CY={DE:"D",ES:"E",FR:"F",IT:"I",BE:"B",NL:"NL"};
 
-let st={kind:"classic",market:"both",country:"",sort:"asc",cond:"all",seen:{}};
+let st={kind:"classic",market:"both",country:"",sort:"asc",cond:"all",fuel:"",seen:{},searched:false};
 try{Object.assign(st,JSON.parse(localStorage.getItem("autoscout_tel")||"{}"))}catch(e){}
 const save=()=>{try{localStorage.setItem("autoscout_tel",JSON.stringify(st))}catch(e){}};
 
 function f(){
   const yto=num($("yto").value)||(st.kind==="classic"?new Date().getFullYear()-25:null);
-  return {make:$("make").value,model:$("model").value.trim(),pmin:num($("pmin").value),pmax:num($("pmax").value),
-    yfrom:num($("yfrom").value),yto,txt:[$("make").value,$("model").value.trim()].filter(Boolean).join(" ")};
+  const model=$("modelSel").value==="__outro"?$("model").value.trim():$("modelSel").value;
+  return {make:$("make").value,model,pmin:num($("pmin").value),pmax:num($("pmax").value),
+    yfrom:num($("yfrom").value),yto,txt:[$("make").value,model].filter(Boolean).join(" ")};
 }
 const rq=(t)=>[t,st.cond==="restore"?"restauro":""].filter(Boolean).join(" ");
 const svOrder=()=>({asc:"filter_float_price:asc",desc:"filter_float_price:desc",new:"created_at_first:desc"})[st.sort];
 
 const PLATS=[
- {g:"pt",n:"Standvirtual",d:"standvirtual.com",u:x=>"https://www.standvirtual.com/carros"+(x.make?"/"+slug(x.make)+(x.model?"/"+slug(x.model):""):"")+qs({"search[filter_float_price:from]":x.pmin,"search[filter_float_price:to]":x.pmax,"search[filter_float_first_registration_year:from]":x.yfrom,"search[filter_float_first_registration_year:to]":x.yto,"search[filter_enum_damaged]":st.cond==="ok"?"0":st.cond==="restore"?"1":"","search[order]":svOrder()})},
- {g:"pt",n:"OLX",d:"olx.pt",u:x=>"https://www.olx.pt/carros-motos-e-barcos/carros/"+(rq(x.txt)?"q-"+slug(rq(x.txt))+"/":"")+qs({"search[filter_float_price:from]":x.pmin,"search[filter_float_price:to]":x.pmax,"search[order]":({asc:"filter_float_price:asc",desc:"filter_float_price:desc",new:"created_at:desc"})[st.sort]})},
+ {g:"pt",n:"Standvirtual",d:"standvirtual.com",u:x=>"https://www.standvirtual.com/carros"+(x.make?"/"+slug(x.make)+(x.model?"/"+slug(x.model):""):"")+qs({"search[filter_float_price:from]":x.pmin,"search[filter_float_price:to]":x.pmax,"search[filter_float_first_registration_year:from]":x.yfrom,"search[filter_float_first_registration_year:to]":x.yto,"search[filter_enum_fuel_type]":fm("sv"),"search[filter_enum_damaged]":st.cond==="ok"?"0":st.cond==="restore"?"1":"","search[order]":svOrder()})},
+ {g:"pt",n:"OLX",d:"olx.pt",u:x=>"https://www.olx.pt/carros-motos-e-barcos/carros/"+(rq(x.txt)?"q-"+slug(rq(x.txt))+"/":"")+qs({"search[filter_float_price:from]":x.pmin,"search[filter_float_price:to]":x.pmax,"search[filter_enum_combustivel][0]":fm("olx"),"search[order]":({asc:"filter_float_price:asc",desc:"filter_float_price:desc",new:"created_at:desc"})[st.sort]})},
  {g:"pt",n:"CustoJusto",d:"custojusto.pt",u:x=>st.kind==="classic"&&!rq(x.model)?"https://www.custojusto.pt/portugal/veiculos/carros-usados/classico"+(x.make?"/"+slug(x.make):""):"https://www.custojusto.pt/portugal/veiculos/carros-usados"+qs({q:rq(x.txt)})},
  {g:"pt",n:"Facebook Marketplace",d:"facebook.com",u:x=>"https://www.facebook.com/marketplace/category/vehicles"+qs({query:rq(x.txt),minPrice:x.pmin,maxPrice:x.pmax,minYear:x.yfrom,maxYear:x.yto,sortBy:({asc:"price_ascend",desc:"price_descend",new:"creation_time_descend"})[st.sort],exact:"false"})},
- {g:"eu",n:"AutoScout24",d:"autoscout24.com",c:"",u:x=>"https://www.autoscout24.com/lst"+(x.make?"/"+slug(x.make)+(x.model?"/"+slug(x.model):""):"")+qs({cy:st.country?(AS24CY[st.country]||""):"D,E,F,I,B,NL,A,L",pricefrom:x.pmin,priceto:x.pmax,fregfrom:x.yfrom,fregto:x.yto,damaged_listing:st.cond==="ok"?"exclude":st.cond==="restore"?"only":"",sort:st.sort==="new"?"age":"price",desc:st.sort==="asc"?"0":"1",atype:"C"}),only:["","DE","ES","FR","IT","BE","NL"]},
- {g:"eu",n:"mobile.de",d:"Alemanha",u:x=>"https://suchen.mobile.de/fahrzeuge/search.html"+qs({isSearchRequest:"true",s:"Car",vc:"Car",p:(x.pmin||x.pmax)?(x.pmin||"")+":"+(x.pmax||""):"",fr:(x.yfrom||x.yto)?(x.yfrom||"")+":"+(x.yto||""):"",dam:st.cond==="ok"?"false":"",sb:st.sort==="new"?"doc":"p",od:st.sort==="asc"?"up":"down"}),only:["","DE"]},
+ {g:"eu",n:"AutoScout24",d:"autoscout24.com",c:"",u:x=>"https://www.autoscout24.com/lst"+(x.make?"/"+slug(x.make)+(x.model?"/"+slug(x.model):""):"")+qs({cy:st.country?(AS24CY[st.country]||""):"D,E,F,I,B,NL,A,L",pricefrom:x.pmin,priceto:x.pmax,fregfrom:x.yfrom,fregto:x.yto,fuel:fm("as"),damaged_listing:st.cond==="ok"?"exclude":st.cond==="restore"?"only":"",sort:st.sort==="new"?"age":"price",desc:st.sort==="asc"?"0":"1",atype:"C"}),only:["","DE","ES","FR","IT","BE","NL"]},
+ {g:"eu",n:"mobile.de",d:"Alemanha",u:x=>"https://suchen.mobile.de/fahrzeuge/search.html"+qs({isSearchRequest:"true",s:"Car",vc:"Car",p:(x.pmin||x.pmax)?(x.pmin||"")+":"+(x.pmax||""):"",fr:(x.yfrom||x.yto)?(x.yfrom||"")+":"+(x.yto||""):"",ft:fm("mo"),dam:st.cond==="ok"?"false":"",sb:st.sort==="new"?"doc":"p",od:st.sort==="asc"?"up":"down"}),only:["","DE"]},
  {g:"eu",n:"Classic Trader",d:"clássicos · Europa",cl:1,u:x=>"https://www.classic-trader.com/uk/cars/search"+(x.make?"/"+slug(x.make)+(x.model?"/"+slug(x.model):""):"")},
  {g:"eu",n:"Car & Classic",d:"clássicos · Europa",cl:1,u:x=>"https://www.carandclassic.com/search"+qs({q:rq(x.txt)||"classic car"})},
- {g:"eu",n:"Leboncoin",d:"França",u:x=>"https://www.leboncoin.fr/recherche"+qs({category:"2",text:rq(x.txt),price:(x.pmin||x.pmax)?(x.pmin||"min")+"-"+(x.pmax||"max"):"",regdate:(x.yfrom||x.yto)?(x.yfrom||"min")+"-"+(x.yto||"max"):"",sort:st.sort==="new"?"time":"price",order:st.sort==="asc"?"asc":"desc"}),only:["","FR"]},
+ {g:"eu",n:"Leboncoin",d:"França",u:x=>"https://www.leboncoin.fr/recherche"+qs({category:"2",text:rq(x.txt),price:(x.pmin||x.pmax)?(x.pmin||"min")+"-"+(x.pmax||"max"):"",regdate:(x.yfrom||x.yto)?(x.yfrom||"min")+"-"+(x.yto||"max"):"",fuel:fm("lbc"),sort:st.sort==="new"?"time":"price",order:st.sort==="asc"?"asc":"desc"}),only:["","FR"]},
  {g:"eu",n:"Milanuncios",d:"Espanha",u:x=>"https://www.milanuncios.com/coches-de-segunda-mano/"+qs({s:rq(x.txt),desde:x.pmin,hasta:x.pmax,anod:x.yfrom,anoh:x.yto}),only:["","ES"]},
  {g:"eu",n:"Subito",d:"Itália",u:x=>"https://www.subito.it/annunci-italia/vendita/auto/"+qs({q:rq(x.txt)}),only:["","IT"]},
  {g:"eu",n:"Kleinanzeigen",d:"Alemanha",u:x=>"https://www.kleinanzeigen.de/s-autos/"+(rq(x.txt)?slug(rq(x.txt))+"/k0c216":"c216"),only:["","DE"]},
  {g:"eu",n:"Marktplaats",d:"Países Baixos",u:x=>"https://www.marktplaats.nl/l/auto-s/"+(rq(x.txt)?"q/"+slug(rq(x.txt))+"/":""),only:["","NL"]},
  {g:"eu",n:"2dehands",d:"Bélgica",u:x=>"https://www.2dehands.be/l/auto-s/"+(rq(x.txt)?"q/"+slug(rq(x.txt))+"/":""),only:["","BE"]},
- {g:"eu",n:"Otomoto",d:"Polónia",u:x=>"https://www.otomoto.pl/osobowe"+(x.make?"/"+slug(x.make)+(x.model?"/"+slug(x.model):""):"")+qs({"search[filter_float_year:from]":x.yfrom,"search[filter_float_year:to]":x.yto,"search[filter_enum_damaged]":st.cond==="ok"?"0":st.cond==="restore"?"1":"","search[order]":svOrder()}),only:["","PL"]},
+ {g:"eu",n:"Otomoto",d:"Polónia",u:x=>"https://www.otomoto.pl/osobowe"+(x.make?"/"+slug(x.make)+(x.model?"/"+slug(x.model):""):"")+qs({"search[filter_float_year:from]":x.yfrom,"search[filter_float_year:to]":x.yto,"search[filter_enum_fuel_type]":fm("oto"),"search[filter_enum_damaged]":st.cond==="ok"?"0":st.cond==="restore"?"1":"","search[order]":svOrder()}),only:["","PL"]},
  {g:"eu",n:"Car.gr",d:"Grécia",u:x=>"https://www.car.gr/classifieds/cars/"+qs({q:rq(x.txt),lang:"en"}),only:["","GR"]}
 ];
 
@@ -151,9 +162,9 @@ function chips(id,items,key){$(id).innerHTML=items.map(([v,l])=>`<button type="b
   $(id).querySelectorAll("button").forEach(b=>b.onclick=()=>{st[key]=b.dataset.v;save();render()})}
 
 function render(){
-  chips("kind",KINDS,"kind");chips("market",MARKETS,"market");chips("country",COUNTRIES,"country");chips("sort",SORTS,"sort");chips("cond",CONDS,"cond");
+  chips("kind",KINDS,"kind");chips("market",MARKETS,"market");chips("country",COUNTRIES,"country");chips("sort",SORTS,"sort");chips("cond",CONDS,"cond");chips("fuel",FUELS,"fuel");
   const showC=st.market!=="pt";$("country").style.display=showC?"":"none";$("countryLab").style.display=showC?"":"none";
-  $("yto").placeholder=st.kind==="classic"?"Ano até ("+(new Date().getFullYear()-25)+")":"Ano até";
+  $("yto").options[0].text=st.kind==="classic"?"Ano até ("+(new Date().getFullYear()-25)+")":"Ano até";
   const x=f();let html="",last="";
   PLATS.filter(p=>(st.market==="both"||(st.market==="pt"?p.g==="pt":p.g==="eu"))&&(p.g==="pt"||!p.only||p.only.includes(st.country)))
    .forEach(p=>{
@@ -161,12 +172,23 @@ function render(){
     const key=p.n+"|"+x.txt+"|"+st.kind,seen=st.seen[key];
     html+=`<a class="row${seen?" seen":""}" href="${esc(p.u(x))}" target="_blank" rel="noopener" data-k="${esc(key)}"><div><b>${esc(p.n)}</b><small>${esc((x.txt||(st.kind==="classic"?"clássicos":"todos"))+" · "+p.d)}</small></div><span class="st">${seen?"visto "+esc(seen):"abrir"}</span></a>`;
    });
-  $("list").innerHTML=html;
+  $("list").innerHTML=st.searched?html:"";
   $("list").querySelectorAll("a.row").forEach(a=>a.addEventListener("click",()=>{const d=new Date();st.seen[a.dataset.k]=d.getDate()+"/"+(d.getMonth()+1);save();a.classList.add("seen");a.querySelector(".st").textContent="visto "+st.seen[a.dataset.k]}));
 }
 $("make").innerHTML=MAKES.map(m=>`<option value="${esc(m)}">${m?esc(m):"Todas as marcas"}</option>`).join("");
-["make","model","pmin","pmax","yfrom","yto"].forEach(id=>{$(id).addEventListener("input",render);$(id).addEventListener("change",()=>{st["v_"+id]=$(id).value;save()})});
-["make","model","pmin","pmax","yfrom","yto"].forEach(id=>{if(st["v_"+id]!=null)$(id).value=st["v_"+id]});
+function fillModels(){const l=MODELS[$("make").value]||[];$("modelSel").innerHTML=`<option value="">Todos os modelos</option>`+l.map(m=>`<option value="${esc(m)}">${esc(m)}</option>`).join("")+`<option value="__outro">Outro (escrever)…</option>`;$("model").style.display="none"}
+const NOW=new Date().getFullYear();const yrs=[];for(let y=NOW;y>=1920;y--)yrs.push(y);
+$("yfrom").innerHTML=`<option value="">Ano desde</option>`+yrs.slice().reverse().map(y=>`<option>${y}</option>`).join("");
+$("yto").innerHTML=`<option value="">Ano até</option>`+yrs.map(y=>`<option>${y}</option>`).join("");
+fillModels();
+const KEEP=["make","modelSel","model","pmin","pmax","yfrom","yto"];
+KEEP.forEach(id=>{if(st["v_"+id]!=null){if(id==="modelSel")fillModels();$(id).value=st["v_"+id]}});
+if($("modelSel").value==="__outro")$("model").style.display="";
+$("make").addEventListener("change",()=>{fillModels();st.v_modelSel="";st.v_model="";$("model").value=""});
+$("modelSel").addEventListener("change",()=>{$("model").style.display=$("modelSel").value==="__outro"?"":"none";if($("modelSel").value==="__outro")$("model").focus()});
+KEEP.forEach(id=>{$(id).addEventListener("input",()=>{st["v_"+id]=$(id).value;save();render()});$(id).addEventListener("change",()=>{st["v_"+id]=$(id).value;save();render()})});
+$("model").addEventListener("keydown",e=>{if(e.key==="Enter")$("go").click()});
+$("go").onclick=()=>{st.searched=true;save();render();$("list").scrollIntoView({behavior:"smooth",block:"start"})};
 $("reset").onclick=()=>{st.seen={};save();render()};
 
 /* ---------- ISV 2026 e IUC 2026 ---------- */
